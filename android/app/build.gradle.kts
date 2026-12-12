@@ -20,6 +20,8 @@ android {
         versionCode = buildNumber
         versionName = "1.0.$buildNumber"
         vectorDrawables { useSupportLibrary = true }
+        // real phones only: the x86/MIPS libraries are for emulators and very old devices
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
     signingConfigs {
@@ -50,12 +52,12 @@ android {
         compose = true
         buildConfig = true
     }
-    androidResources {
-        // the speech model must stay uncompressed-friendly and complete
-        noCompress += listOf("mdl", "fst", "int", "conf", "mat", "dubm", "ie", "stats")
-    }
+    // The speech model is stored compressed: the app unpacks it to its own storage once,
+    // on first launch, so it never needs to be read straight from the APK.
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        // compressed native libraries: a smaller download, unpacked once at install
+        jniLibs.useLegacyPackaging = true
     }
     lint {
         abortOnError = false
