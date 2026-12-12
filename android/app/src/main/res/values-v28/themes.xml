@@ -1,0 +1,9 @@
+<resources>
+    <!-- let the camera preview and prompt use the area around the front camera -->
+    <style name="Theme.Prompter" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>

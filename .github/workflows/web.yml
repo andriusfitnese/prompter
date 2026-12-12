@@ -1,0 +1,81 @@
+name: Web app
+
+# Every push to main: test the shared logic and publish web/ to GitHub Pages.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  VOSK_MODEL: vosk-model-small-en-us-0.15
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Unit tests (takes, speech matching, trim timing)
+        working-directory: web
+        run: npm test
+
+      - name: Copy the site
+        run: |
+          mkdir _site
+          cp -r web/index.html web/manifest.webmanifest web/sw.js web/css web/js web/icons web/vendor _site/
+          touch _site/.nojekyll
+          # a new version number for every push, so phones pick up the update
+          BUILD="${GITHUB_SHA::7}-${GITHUB_RUN_NUMBER}"
+          sed -i "s/__BUILD__/${BUILD}/" _site/sw.js _site/js/app.js
+          grep -n "const BUILD" _site/sw.js _site/js/app.js
+
+      - name: Cache the English speech model
+        id: model-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/vosk/${{ env.VOSK_MODEL }}.tar.gz
+          key: web-${{ env.VOSK_MODEL }}
+
+      - name: Download the English speech model
+        if: steps.model-cache.outputs.cache-hit != 'true'
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 -o model.zip "https://alphacephei.com/vosk/models/${VOSK_MODEL}.zip"
+          unzip -q model.zip
+          mkdir -p ~/vosk
+          # vosk-browser loads a .tar.gz with one top-level folder
+          tar -czf ~/vosk/${VOSK_MODEL}.tar.gz ${VOSK_MODEL}
+
+      - name: Add the model to the site
+        run: |
+          mkdir -p _site/models
+          cp ~/vosk/${VOSK_MODEL}.tar.gz _site/models/
+          ls -l _site/models
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

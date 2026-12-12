@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Three prompt lines under a camera dot (same as the web app's icon). 108dp canvas, art inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFD400" android:pathData="M54,33.5m-3.2,0a3.2,3.2 0,1 1,6.4 0a3.2,3.2 0,1 1,-6.4 0" />
+    <path android:fillColor="#5AFFFFFF" android:pathData="M40,43.2h28.6a3,3 0,0 1,0 6h-28.6a3,3 0,0 1,0 -6z" />
+    <path android:fillColor="#FFFFD400" android:pathData="M40,53.1h36.6a3,3 0,0 1,0 6h-36.6a3,3 0,0 1,0 -6z" />
+    <path android:fillColor="#EBFFFFFF" android:pathData="M40,63h24.2a3,3 0,0 1,0 6h-24.2a3,3 0,0 1,0 -6z" />
+</vector>
