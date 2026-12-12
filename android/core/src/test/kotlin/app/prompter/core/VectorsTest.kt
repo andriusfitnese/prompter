@@ -113,7 +113,8 @@ class VectorsTest {
 
     @Test fun rmsLevels() {
         val full = ShortArray(480) { if (it % 2 == 0) 32767 else -32767 }
-        close(Pcm.rmsDb(full, full.size), 0.0, "full scale")
+        // 32767/32768 of full scale is -0.00027 dB
+        assertTrue("full scale", kotlin.math.abs(Pcm.rmsDb(full, full.size)) < 0.01)
         assertTrue(Pcm.rmsDb(ShortArray(480), 480) < -90)
     }
 }
