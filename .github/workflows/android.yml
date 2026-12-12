@@ -103,7 +103,10 @@ jobs:
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
           APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          "$APKSIGNER" verify --print-certs "$APK" | grep -E "Signer #1 certificate (DN|SHA-256)"
+          ls -l app/build/outputs/apk/release/
+          # fails the step if the APK isn't properly signed
+          "$APKSIGNER" verify --verbose --print-certs "$APK" > verify.txt
+          grep -E "Verified using|certificate (DN|SHA-256)" verify.txt || cat verify.txt
           mkdir -p ../out
           cp "$APK" "../out/prompter-1.0.${{ github.run_number }}.apk"
           ls -l ../out
