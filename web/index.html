@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Prompter">
+<meta name="theme-color" content="#0b0b0c">
+<meta name="color-scheme" content="dark">
+<title>Prompter</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- Scripts list -->
+<section id="home" class="screen on" aria-labelledby="home-title">
+  <header class="top">
+    <h1 id="home-title">Prompter</h1>
+    <button class="icon" id="home-settings" aria-label="Settings">⚙︎</button>
+  </header>
+  <div id="recover" class="banner" hidden>
+    <span>An unsaved take from last time is still here.</span>
+    <button id="recover-open">Review it</button>
+  </div>
+  <p id="empty-hint" class="hint" hidden>No scripts yet. Paste one in and each blank line starts a new take.</p>
+  <ul id="script-list" class="list"></ul>
+  <div class="bottom">
+    <button class="pri wide" id="new-script">New script</button>
+  </div>
+</section>
+
+<!-- Script editor -->
+<section id="editor" class="screen" aria-label="Script">
+  <header class="top">
+    <button class="icon" id="editor-back" aria-label="Back to scripts">‹</button>
+    <span id="editor-count" class="muted"></span>
+    <button class="icon danger" id="editor-delete" aria-label="Delete script">🗑︎</button>
+  </header>
+  <textarea id="script" spellcheck="true" autocapitalize="sentences"
+    placeholder="If you're a student trying to stay on top of uni without living in the library…
+
+Here's the app that finally fixed my week…
+
+I'll leave the link below."></textarea>
+  <p class="hint">Leave a blank line between takes (hook 1, hook 2, body, CTA). Each one is recorded separately.</p>
+  <div class="bottom">
+    <button class="pri wide" id="open-camera">Record</button>
+  </div>
+</section>
+
+<!-- Recording -->
+<section id="stage" class="screen" aria-label="Recording">
+  <video id="cam" playsinline muted autoplay></video>
+  <div id="band">
+    <div id="win"><div id="txt" aria-live="off"></div></div>
+  </div>
+  <div id="status" class="pill"></div>
+  <div id="countdown" aria-live="assertive"></div>
+  <div id="elapsed" class="pill rec" hidden>0:00</div>
+  <div id="hud">
+    <div class="side">
+      <button class="chip" id="stage-close" aria-label="Close camera">✕</button>
+      <button class="chip" id="stage-mode" aria-label="Switch mode">Voice</button>
+    </div>
+    <button id="recbtn" aria-label="Start recording"><i></i></button>
+    <div class="side r">
+      <button class="chip" id="take-prev" aria-label="Previous take">‹</button>
+      <span class="chip" id="take-label">1/1</span>
+      <button class="chip" id="take-next" aria-label="Next take">›</button>
+    </div>
+  </div>
+</section>
+
+<!-- Review and trim -->
+<section id="review" class="screen" aria-label="Review take">
+  <div class="player-wrap"><video id="play" playsinline></video>
+    <button id="play-toggle" class="chip" aria-label="Play trimmed take">▶︎ Play trimmed</button>
+  </div>
+  <div class="trim">
+    <div id="timeline" class="timeline">
+      <div id="strip" class="strip"></div>
+      <canvas id="wave" class="wave"></canvas>
+      <div id="shade-l" class="shade"></div>
+      <div id="shade-r" class="shade"></div>
+      <div id="playhead" class="playhead"></div>
+      <div id="h-start" class="handle start" role="slider" aria-label="Trim start" tabindex="0"></div>
+      <div id="h-end" class="handle end" role="slider" aria-label="Trim end" tabindex="0"></div>
+    </div>
+    <div class="nudges">
+      <div class="nudge">
+        <button data-h="start" data-f="-1" aria-label="Start one frame earlier">‹</button>
+        <span id="t-start">0.0 s</span>
+        <button data-h="start" data-f="1" aria-label="Start one frame later">›</button>
+      </div>
+      <span id="t-len" class="muted"></span>
+      <div class="nudge">
+        <button data-h="end" data-f="-1" aria-label="End one frame earlier">‹</button>
+        <span id="t-end">0.0 s</span>
+        <button data-h="end" data-f="1" aria-label="End one frame later">›</button>
+      </div>
+    </div>
+  </div>
+  <div class="bar">
+    <button id="redo">Redo</button>
+    <button class="pri" id="save">Save</button>
+  </div>
+  <div id="saving" class="sheet" hidden>
+    <p id="saving-text">Trimming…</p>
+    <progress id="saving-progress" max="1" value="0"></progress>
+    <button class="pri wide" id="share-btn" hidden>Save to Photos</button>
+    <button id="saving-cancel" hidden>Back to trim</button>
+  </div>
+</section>
+
+<!-- Settings -->
+<dialog id="settings" aria-labelledby="settings-title">
+  <form method="dialog" class="settings">
+    <header class="top"><h2 id="settings-title">Settings</h2><button class="icon" value="close" aria-label="Close">✕</button></header>
+    <label class="field">Prompt
+      <div class="seg" id="set-mode">
+        <button type="button" data-v="voice">Follows my voice</button>
+        <button type="button" data-v="speed">Set speed</button>
+      </div>
+      <small id="mode-note" class="muted"></small>
+    </label>
+    <label class="field">Speech language
+      <div class="seg" id="set-lang">
+        <button type="button" data-v="en">English</button>
+        <button type="button" data-v="lt">Lietuvių</button>
+      </div>
+    </label>
+    <label class="field">Speed <output id="out-wpm"></output> words per minute
+      <input id="set-wpm" type="range" min="80" max="240" step="5">
+    </label>
+    <label class="field">Text size <output id="out-size"></output>
+      <input id="set-size" type="range" min="22" max="56" step="1">
+    </label>
+    <label class="field">Text width <output id="out-width"></output>
+      <input id="set-width" type="range" min="50" max="100" step="1">
+    </label>
+    <label class="check"><input id="set-mirror" type="checkbox"> Mirror the preview (saved videos are never mirrored)</label>
+    <p class="muted small" id="build-info"></p>
+  </form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

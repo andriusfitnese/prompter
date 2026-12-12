@@ -1,0 +1,47 @@
+{
+  "about": "Pre-placing trim handles from audio levels. Levels are built from segments of constant dBFS at the given hop; expected handles are in seconds at 30 fps.",
+  "plan": [
+    {
+      "name": "silence, speech, silence",
+      "hop": 0.02,
+      "segments": [{ "sec": 1.5, "db": -62 }, { "sec": 6.0, "db": -22 }, { "sec": 2.0, "db": -60 }],
+      "expect": { "start": 1.2333333, "end": 7.9666667, "found": true }
+    },
+    {
+      "name": "a tap at the start is ignored",
+      "hop": 0.02,
+      "segments": [{ "sec": 0.6, "db": -60 }, { "sec": 0.06, "db": -15 }, { "sec": 1.0, "db": -60 }, { "sec": 5.0, "db": -24 }, { "sec": 1.5, "db": -58 }],
+      "expect": { "start": 1.4, "end": 7.1333333, "found": true }
+    },
+    {
+      "name": "a pause inside speech stays in",
+      "hop": 0.02,
+      "segments": [{ "sec": 1.0, "db": -60 }, { "sec": 2.0, "db": -25 }, { "sec": 1.2, "db": -60 }, { "sec": 2.0, "db": -25 }, { "sec": 1.0, "db": -60 }],
+      "expect": { "start": 0.7333333, "end": 6.6666667, "found": true }
+    },
+    {
+      "name": "speech from the very start",
+      "hop": 0.02,
+      "segments": [{ "sec": 4.0, "db": -20 }, { "sec": 1.0, "db": -60 }],
+      "expect": { "start": 0, "end": 4.4666667, "found": true }
+    },
+    {
+      "name": "no clear speech keeps the whole clip",
+      "hop": 0.02,
+      "segments": [{ "sec": 5.0, "db": -50 }],
+      "expect": { "start": 0, "end": 5.0, "found": false }
+    },
+    {
+      "name": "Android hop of 1024 samples at 48 kHz",
+      "hop": 0.021333333,
+      "segments": [{ "sec": 2.0, "db": -65 }, { "sec": 3.0, "db": -18 }, { "sec": 2.0, "db": -64 }],
+      "expect": { "start": 1.7333333, "end": 5.4666667, "found": true }
+    }
+  ],
+  "nudge": [
+    { "t": 1.0, "frames": 1, "min": 0, "max": 10, "expect": 1.0333333 },
+    { "t": 1.0, "frames": -3, "min": 0, "max": 10, "expect": 0.9 },
+    { "t": 0.02, "frames": -1, "min": 0, "max": 10, "expect": 0 },
+    { "t": 9.99, "frames": 2, "min": 0, "max": 10, "expect": 10 }
+  ]
+}

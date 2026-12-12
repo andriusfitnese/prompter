@@ -1,0 +1,30 @@
+# Android / Gradle
+android/.gradle/
+android/build/
+android/**/build/
+android/local.properties
+android/app/src/main/assets/model-*/
+*.apk
+*.aab
+.kotlin/
+
+# Signing keys: never commit these
+*.jks
+*.keystore
+*.p12
+*.key
+*.pem
+keystore.properties
+
+# Web build output and downloaded models
+_site/
+web/models/
+node_modules/
+
+# Editors and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+.claude/settings.local.json

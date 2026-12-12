@@ -1,0 +1,112 @@
+{
+  "about": "Voice following. Each step feeds the recogniser's current text and expects the position (index of the next word to say). Run by web/test and android/core tests.",
+  "cases": [
+    {
+      "name": "follows word by word",
+      "script": "I tried every planner app and none of them stuck.",
+      "steps": [
+        { "heard": "i", "expect": 1 },
+        { "heard": "i tried", "expect": 2 },
+        { "heard": "i tried every", "expect": 3 },
+        { "heard": "i tried every planner", "expect": 4 },
+        { "heard": "i tried every planner app and none", "expect": 7 }
+      ]
+    },
+    {
+      "name": "waits during a pause (same text repeated)",
+      "script": "I tried every planner app and none of them stuck.",
+      "steps": [
+        { "heard": "i tried", "expect": 2 },
+        { "heard": "i tried", "expect": 2 },
+        { "heard": "i tried", "expect": 2 }
+      ]
+    },
+    {
+      "name": "an ad-lib doesn't move it",
+      "script": "This serum changed my morning routine.",
+      "steps": [
+        { "heard": "honestly guys you know what", "expect": 0 },
+        { "heard": "this serum", "expect": 2 },
+        { "heard": "okay okay wait", "expect": 2 }
+      ]
+    },
+    {
+      "name": "copes with a skipped word",
+      "script": "This is honestly the best thing I bought this year.",
+      "steps": [
+        { "heard": "this", "expect": 1 },
+        { "heard": "this is", "expect": 2 },
+        { "heard": "this is the", "expect": 4 },
+        { "heard": "this is the best", "expect": 5 }
+      ]
+    },
+    {
+      "name": "never goes backwards",
+      "script": "This is honestly the best thing I bought this year.",
+      "steps": [
+        { "setPos": 6 },
+        { "heard": "this is honestly", "expect": 6 },
+        { "heard": "i bought", "expect": 8 }
+      ]
+    },
+    {
+      "name": "a single common word far ahead doesn't jump",
+      "script": "My mornings used to be chaos until I found the one thing that fixed the mess.",
+      "steps": [
+        { "heard": "the", "expect": 0 },
+        { "heard": "thing", "expect": 0 },
+        { "heard": "my", "expect": 1 }
+      ]
+    },
+    {
+      "name": "copes with a stumble",
+      "script": "My skin has never felt this smooth before.",
+      "steps": [
+        { "heard": "my skin has", "expect": 3 },
+        { "heard": "my skin has nev", "expect": 3 },
+        { "heard": "my skin has nev never felt", "expect": 5 },
+        { "heard": "has nev never felt this smooth", "expect": 7 }
+      ]
+    },
+    {
+      "name": "Lithuanian without accents and with different endings",
+      "script": "Šitas telefonas tikrai pakeitė mano rytą.",
+      "steps": [
+        { "heard": "sitas", "expect": 1 },
+        { "heard": "sitas telefona", "expect": 2 },
+        { "heard": "sitas telefona tikrai pakeite", "expect": 4 }
+      ]
+    },
+    {
+      "name": "catches up when three words agree a few words ahead",
+      "script": "Okay so here is the thing nobody tells you about meal prep on a budget.",
+      "steps": [
+        { "heard": "nobody tells you", "expect": 9 }
+      ]
+    },
+    {
+      "name": "won't jump past the look-ahead limit",
+      "script": "Okay so here is the thing nobody tells you about meal prep on a budget and why it matters.",
+      "steps": [
+        { "heard": "and why it matters", "expect": 0 }
+      ]
+    },
+    {
+      "name": "repeating a phrase already read doesn't move it",
+      "script": "Link is below so go check it out today.",
+      "steps": [
+        { "heard": "link is below", "expect": 3 },
+        { "heard": "link is below link is below", "expect": 3 },
+        { "heard": "link is below so go", "expect": 5 }
+      ]
+    },
+    {
+      "name": "stops at the end of the take",
+      "script": "Try it today.",
+      "steps": [
+        { "heard": "try it today", "expect": 3 },
+        { "heard": "try it today today", "expect": 3 }
+      ]
+    }
+  ]
+}

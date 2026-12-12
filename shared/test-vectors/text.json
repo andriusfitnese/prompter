@@ -1,0 +1,28 @@
+{
+  "about": "Splitting scripts into takes and words, and normalising words for matching.",
+  "takes": [
+    { "name": "blank line separates takes", "script": "Hook one here.\n\nHook two here.\n\nThe body.", "expect": ["Hook one here.", "Hook two here.", "The body."] },
+    { "name": "single newlines stay in a take", "script": "Line one\nline two\n\nNext take", "expect": ["Line one\nline two", "Next take"] },
+    { "name": "Windows line endings and spaces on the blank line", "script": "A take\r\n  \r\nAnother take\r\n", "expect": ["A take", "Another take"] },
+    { "name": "several blank lines make no empty takes", "script": "\n\nFirst\n\n\n\nSecond\n\n", "expect": ["First", "Second"] },
+    { "name": "empty script", "script": "   \n \n", "expect": [] }
+  ],
+  "words": [
+    { "take": "  Hello,   world!\nNew line ", "expect": ["Hello,", "world!", "New", "line"] },
+    { "take": "", "expect": [] }
+  ],
+  "normalize": [
+    { "word": "Hello,", "expect": "hello" },
+    { "word": "Don't", "expect": "dont" },
+    { "word": "Šitas", "expect": "sitas" },
+    { "word": "pakeitė", "expect": "pakeite" },
+    { "word": "rytą.", "expect": "ryta" },
+    { "word": "ąčęėįšųūž", "expect": "aceeisuuz" },
+    { "word": "20%", "expect": "20" },
+    { "word": "—", "expect": "" }
+  ],
+  "titles": [
+    { "script": "\n  My first hook line\nsecond", "expect": "My first hook line" },
+    { "script": "", "expect": "Untitled script" }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "prompter-web",
+  "private": true,
+  "type": "module",
+  "description": "Prompter web app. No build step: the files here are served as they are.",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

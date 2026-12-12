@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<title>Prompter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0b0c;--ink:#f4f4f2;--dim:#8a8a90;--line:#26262a;--acc:#ffd400;--rec:#ff3b30}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 "Inter Tight",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:#1d1d20;border-radius:12px;padding:12px 16px;min-height:44px;cursor:pointer}
+button.pri{background:var(--acc);color:#111;font-weight:800}
+button:disabled{opacity:.4}
+.screen{position:fixed;inset:0;display:none;flex-direction:column}
+.screen.on{display:flex}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* setup */
+#setup{padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);gap:12px;overflow-y:auto}
+#setup h1{font-size:28px;font-weight:800;letter-spacing:-.02em}
+#setup p{color:var(--dim);font-size:14px}
+textarea{flex:1;min-height:220px;width:100%;background:#151517;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px;font:17px/1.5 "Inter Tight",system-ui,sans-serif;resize:none}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row label{flex:1;min-width:140px;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--dim)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.seg{display:flex;background:#151517;border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;background:transparent;padding:10px 8px;font-size:14px}
+.seg button.on{background:#2a2a2e;font-weight:700}
+.note{font-size:13px;color:var(--dim)}
+
+/* stage */
+#stage{background:#000}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cam.mirror{transform:scaleX(-1)}
+#band{position:absolute;left:0;right:0;top:0;padding-top:calc(env(safe-area-inset-top) + 8px);background:linear-gradient(#000d 0%,#000a 70%,#0000 100%);overflow:hidden}
+#win{position:relative;overflow:hidden;margin:0 auto}
+#txt{position:relative;transition:transform .35s ease-out;font-weight:700;letter-spacing:-.01em}
+#txt span{color:#ffffff59;transition:color .2s}
+#txt span.done{color:#ffffff40}
+#txt span.cur{color:var(--acc)}
+#txt span.next{color:#fff}
+#hud{position:absolute;left:0;right:0;bottom:0;padding:12px 16px calc(env(safe-area-inset-bottom) + 16px);display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(#0000,#0009)}
+#recbtn{width:76px;height:76px;border-radius:50%;padding:0;background:transparent;border:4px solid #fff;display:grid;place-items:center}
+#recbtn i{display:block;width:58px;height:58px;border-radius:50%;background:var(--rec);transition:all .2s}
+#recbtn.on i{width:30px;height:30px;border-radius:8px}
+.side{display:flex;gap:8px;align-items:center;min-width:110px}
+.side.r{justify-content:flex-end}
+.chip{font-size:14px;background:#0008;padding:8px 12px;border-radius:999px;min-height:auto}
+#timer{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:120px;font-weight:800;text-shadow:0 4px 30px #000;pointer-events:none}
+#status{position:absolute;right:12px;font-size:12px;background:#0009;padding:4px 10px;border-radius:999px;color:var(--dim)}
+#status.live{color:#7cf29a}
+
+/* review */
+#review{background:#000}
+#review .bar{position:absolute;left:0;right:0;bottom:0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);display:flex;gap:10px;background:linear-gradient(#0000,#000c)}
+#review .bar button{flex:1}
+#msg{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translateX(-50%);background:#222;padding:10px 14px;border-radius:12px;font-size:14px;z-index:9;display:none;max-width:90vw;text-align:center}
+</style>
+</head>
+<body>
+
+<section id="setup" class="screen on">
+  <h1>Prompter</h1>
+  <p>Paste your script. Leave a blank line between takes (hook 1, hook 2, body, CTA) and each one becomes its own take.</p>
+  <textarea id="script" placeholder="If you're a student trying to stay on top of uni without living in the library…
+
+Here's the app that finally fixed my week…
+
+I'll leave the link below."></textarea>
+  <div class="seg" id="mode">
+    <button data-m="voice" class="on">Follows my voice</button>
+    <button data-m="auto">Scrolls at set speed</button>
+  </div>
+  <div class="row">
+    <label>Text size <input id="size" type="range" min="22" max="56" value="34"></label>
+    <label>Text width <input id="width" type="range" min="50" max="100" value="82"></label>
+  </div>
+  <div class="row" id="speedrow">
+    <label>Speed (words per minute) <span id="wpmv" style="color:var(--ink)">150</span><input id="wpm" type="range" min="80" max="240" value="150"></label>
+  </div>
+  <div class="row">
+    <label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:15px"><input id="mirror" type="checkbox" checked style="width:22px;height:22px;accent-color:var(--acc)"> Mirror preview (the saved video isn't mirrored)</label>
+  </div>
+  <button class="pri" id="go">Open camera</button>
+  <p class="note">Voice following needs Chrome on Android or Safari on iPhone. If your phone can't listen while it records, it switches to set-speed scrolling and tells you.</p>
+</section>
+
+<section id="stage" class="screen">
+  <video id="cam" class="mirror" playsinline muted autoplay></video>
+  <div id="band"><div id="status">ready</div><div id="win"><div id="txt"></div></div></div>
+  <div id="timer"></div>
+  <div id="hud">
+    <div class="side"><button class="chip" id="back">✕</button><button class="chip" id="prev">‹</button></div>
+    <button id="recbtn" aria-label="Record"><i></i></button>
+    <div class="side r"><span class="chip" id="take">1/1</span><button class="chip" id="next">›</button></div>
+  </div>
+</section>
+
+<section id="review" class="screen">
+  <video id="play" playsinline controls></video>
+  <div class="bar"><button id="redo">Redo</button><button class="pri" id="save">Save video</button></div>
+</section>
+
+<div id="msg"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const store = {get(k,d){try{const v=localStorage.getItem('pr_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('pr_'+k,JSON.stringify(v))}catch(e){}}};
+
+// ---------- settings ----------
+let mode = store.get('mode','voice');
+$('script').value = store.get('script','');
+$('size').value = store.get('size',34);
+$('width').value = store.get('width',82);
+$('wpm').value = store.get('wpm',150);
+$('mirror').checked = store.get('mirror',true);
+const setMode = m => {mode=m;store.set('mode',m);document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('speedrow').style.display=m==='auto'?'flex':'none'};
+setMode(mode);
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+$('script').oninput=()=>store.set('script',$('script').value);
+['size','width','wpm'].forEach(k=>$(k).oninput=()=>{store.set(k,+$(k).value);if(k==='wpm')$('wpmv').textContent=$(k).value;layout()});
+$('wpmv').textContent=$('wpm').value;
+$('mirror').onchange=()=>{store.set('mirror',$('mirror').checked);$('cam').classList.toggle('mirror',$('mirror').checked)};
+
+const toast=(t,ms=3000)=>{const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display='none',ms)};
+const show=id=>document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
+
+// ---------- script / takes ----------
+let takes=[], ti=0, words=[], norm=[], pos=0, spans=[];
+const clean = w => w.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9%]/g,'');
+
+function loadTake(){
+  const t = takes[ti]||'';
+  words = t.split(/\s+/).filter(Boolean);
+  norm = words.map(clean);
+  pos = 0;
+  $('txt').innerHTML = words.map(w=>'<span></span>').join(' ');
+  spans=[...$('txt').children];
+  spans.forEach((s,i)=>s.textContent=words[i]);
+  $('take').textContent=(ti+1)+'/'+takes.length;
+  $('prev').disabled=ti===0; $('next').disabled=ti===takes.length-1;
+  layout(); paint();
+}
+function layout(){
+  const fs=+$('size').value, lh=fs*1.25;
+  $('txt').style.fontSize=fs+'px'; $('txt').style.lineHeight=lh+'px';
+  $('win').style.width=$('width').value+'%';
+  $('win').style.height=(lh*3)+'px';         // 3 lines visible, right under the lens
+  $('band').style.paddingBottom=(lh*0.6)+'px';
+  paint();
+}
+function paint(){
+  const p=Math.floor(pos);
+  spans.forEach((s,i)=>{s.className=i<p?'done':i===p?'cur':i<p+12?'next':''});
+  const s=spans[Math.min(p,spans.length-1)];
+  if(!s){$('txt').style.transform='translateY(0)';return}
+  const lh=parseFloat($('txt').style.lineHeight)||40;
+  // keep the current line as the top line, with the previous line just above it peeking out
+  const y=Math.max(0,s.offsetTop - lh*0.15);
+  $('txt').style.transform='translateY('+(-y)+'px)';
+}
+function setPos(p){pos=Math.max(0,Math.min(words.length,p));paint()}
+
+// ---------- voice following ----------
+const SR = window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null, listening=false, wantListen=false;
+function sim(a,b){
+  if(!a||!b) return 0;
+  if(a===b) return 1;
+  if(a.length>3&&b.length>3&&(a.startsWith(b)||b.startsWith(a))) return .8;
+  // quick edit distance for small words
+  const m=a.length,n=b.length; if(Math.abs(m-n)>2) return 0;
+  let prev=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}
+  const d=prev[n]; return d<=1&&Math.max(m,n)>=4?.7:0;
+}
+function follow(heard){
+  const h=heard.map(clean).filter(Boolean); if(!h.length) return;
+  const N=Math.min(4,h.length), p=Math.floor(pos);
+  let best=-1,bestScore=0;
+  for(let j=Math.max(0,p-2); j<Math.min(norm.length,p+30); j++){
+    let sc=0;
+    for(let k=0;k<N;k++){const sj=j-k; if(sj<0)break; sc+=sim(h[h.length-1-k],norm[sj])}
+    sc-= (j-p)*0.02; // prefer the nearest match
+    if(sc>bestScore){bestScore=sc;best=j}
+  }
+  const need = N>=3?1.6:(N===2?1.2:0.95);
+  if(best>=0 && bestScore>=need && best+1>pos) setPos(best+1);
+}
+function startListening(){
+  if(!SR){toast("This browser can't follow your voice, switching to set speed");startAuto();return}
+  wantListen=true;
+  if(listening) return;
+  rec=new SR(); rec.continuous=true; rec.interimResults=true; rec.lang=store.get('lang','en-US');
+  rec.onresult=e=>{let t='';for(let i=e.resultIndex;i<e.results.length;i++)t+=e.results[i][0].transcript+' ';follow(t.trim().split(/\s+/))};
+  rec.onstart=()=>{listening=true;$('status').textContent='listening';$('status').classList.add('live')};
+  rec.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='audio-capture'||e.error==='service-not-allowed'){
+      wantListen=false; toast("Your phone won't listen while recording here, so it's scrolling at your set speed instead",4500); startAuto();
+    }
+  };
+  rec.onend=()=>{listening=false;$('status').classList.remove('live');$('status').textContent=wantListen?'listening':'ready';if(wantListen)setTimeout(()=>{try{rec.start()}catch(e){}},150)};
+  try{rec.start()}catch(e){}
+}
+function stopListening(){wantListen=false;try{rec&&rec.stop()}catch(e){}}
+
+// ---------- set-speed scrolling ----------
+let raf=0,last=0,autoOn=false,paused=false;
+function startAuto(){
+  autoOn=true;paused=false;last=performance.now();$('status').textContent='scrolling · tap text to pause';
+  cancelAnimationFrame(raf);
+  const step=t=>{if(!autoOn)return;const dt=(t-last)/1000;last=t;if(!paused){setPos(pos+dt*(+$('wpm').value)/60)}raf=requestAnimationFrame(step)};
+  raf=requestAnimationFrame(step);
+}
+function stopAuto(){autoOn=false;cancelAnimationFrame(raf)}
+
+// tap the text: pause/resume in set-speed mode; tap upper half = back a line, lower half = forward a line
+$('band').onclick=e=>{
+  if(autoOn){paused=!paused;$('status').textContent=paused?'paused':'scrolling';return}
+  const r=$('band').getBoundingClientRect(), lh=parseFloat($('txt').style.lineHeight)||40;
+  const cur=spans[Math.floor(pos)]; if(!cur) {setPos(0);return}
+  const targetY=cur.offsetTop+(e.clientY-r.top<r.height/2?-lh:lh);
+  let k=spans.findIndex(s=>s.offsetTop>=targetY-2); if(k<0)k=words.length; setPos(k);
+};
+
+// ---------- camera + recording ----------
+let stream=null, mr=null, chunks=[], blob=null, wake=null, recording=false;
+async function openCam(){
+  takes=$('script').value.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);
+  if(!takes.length){toast('Paste a script first');return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:'user',width:{ideal:1080},height:{ideal:1920},frameRate:{ideal:30}},
+      audio:{echoCancellation:true,noiseSuppression:true}
+    });
+  }catch(e){toast("Couldn't open the camera. Allow camera and mic for this site, and open it over https.",5000);return}
+  $('cam').srcObject=stream; $('cam').classList.toggle('mirror',$('mirror').checked);
+  show('stage'); ti=Math.min(ti,takes.length-1); loadTake();
+  try{wake=await navigator.wakeLock.request('screen')}catch(e){}
+}
+function pickType(){
+  const c=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  return c.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+}
+async function countdown(){for(const n of [3,2,1]){$('timer').textContent=n;await new Promise(r=>setTimeout(r,700))}$('timer').textContent=''}
+async function startRec(){
+  if(!window.MediaRecorder){toast("This browser can't record video");return}
+  setPos(0); await countdown();
+  chunks=[]; const type=pickType();
+  mr=new MediaRecorder(stream,type?{mimeType:type,videoBitsPerSecond:10000000}:{videoBitsPerSecond:10000000});
+  mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  mr.onstop=()=>{blob=new Blob(chunks,{type:mr.mimeType||type||'video/mp4'});$('play').src=URL.createObjectURL(blob);show('review')};
+  mr.start(1000); recording=true; $('recbtn').classList.add('on');
+  if(mode==='voice') startListening(); else startAuto();
+}
+function stopRec(){
+  recording=false; $('recbtn').classList.remove('on'); stopListening(); stopAuto(); $('status').textContent='ready';
+  try{mr&&mr.state!=='inactive'&&mr.stop()}catch(e){}
+}
+$('recbtn').onclick=()=>recording?stopRec():startRec();
+$('go').onclick=openCam;
+$('prev').onclick=()=>{if(recording)return;ti=Math.max(0,ti-1);loadTake()};
+$('next').onclick=()=>{if(recording)return;ti=Math.min(takes.length-1,ti+1);loadTake()};
+$('back').onclick=()=>{if(recording)stopRec();stream&&stream.getTracks().forEach(t=>t.stop());try{wake&&wake.release()}catch(e){}show('setup')};
+$('redo').onclick=()=>{show('stage');setPos(0)};
+$('save').onclick=async()=>{
+  if(!blob)return;
+  const ext=(blob.type.includes('mp4')?'mp4':'webm');
+  const name='take'+(ti+1)+'_'+new Date().toTimeString().slice(0,8).replace(/:/g,'')+'.'+ext;
+  const file=new File([blob],name,{type:blob.type});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}
+    toast('Saved. Next take is ready');
+    if(ti<takes.length-1){ti++;}
+    show('stage'); loadTake();
+  }catch(e){if(e.name!=='AbortError')toast("Couldn't save: "+e.message)}
+};
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&stream){try{wake=await navigator.wakeLock.request('screen')}catch(e){}}});
+window.addEventListener('resize',layout);
+}
+</script>
+</body>
+</html>
