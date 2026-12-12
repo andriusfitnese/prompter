@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.prompter.core.Text as ScriptText
 import app.prompter.data.RawTake
 import app.prompter.ui.EditorScreen
 import app.prompter.ui.PrompterTheme
@@ -63,7 +64,7 @@ class MainActivity : ComponentActivity() {
                         onSaved = {
                             unsaved = null
                             val script = app.scripts.get(r.take.scriptId)
-                            val count = script?.let { app.prompter.core.Text.splitTakes(it.text).size } ?: 0
+                            val count = script?.let { ScriptText.splitTakes(it.text).size } ?: 0
                             // straight on to the next take
                             route = if (script != null) Route.Record(script.id, minOf(r.take.takeIndex + 1, maxOf(0, count - 1))) else Route.Scripts
                         },

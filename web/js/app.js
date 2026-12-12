@@ -132,7 +132,7 @@ range('set-width', 'out-width', 'width', (v) => v + '%');
 $('set-mirror').checked = settings.get('mirror');
 $('set-mirror').addEventListener('change', () => { settings.set('mirror', $('set-mirror').checked); $('cam').classList.toggle('mirror', $('set-mirror').checked); });
 $('settings').addEventListener('click', (e) => { if (e.target === $('settings')) $('settings').close(); });
-$('build-info').textContent = `Version ${BUILD === '__BUILD__' ? 'dev' : BUILD.slice(0, 7)}`;
+$('build-info').textContent = `Version ${BUILD.startsWith('__') ? 'dev' : BUILD}`;
 
 // ---------- stage ----------
 const prompt = new PromptView($('band'), $('win'), $('txt'));
